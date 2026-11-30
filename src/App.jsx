@@ -23,7 +23,7 @@ export default function App() {
     keyId: 'rzp_test_samplekey123',
     isCustomKey: false,
     currency: 'INR',
-    upiId: '7073064433@upi',
+    upiId: 'royalspaacademy@upi',
   });
 
   useEffect(() => {
@@ -34,7 +34,7 @@ export default function App() {
           keyId: data.keyId,
           isCustomKey: data.isCustomKey,
           currency: data.currency || 'INR',
-          upiId: data.upiId || '7073064433@upi',
+          upiId: data.upiId || 'royalspaacademy@upi',
         });
       })
       .catch(err => {
@@ -98,7 +98,7 @@ export default function App() {
         isOpen={upiModalOpen}
         onClose={() => setUpiModalOpen(false)}
         amount={199}
-        customUpiId={razorpayStatus?.upiId || '7073064433@upi'}
+        customUpiId={razorpayStatus?.upiId || 'royalspaacademy@upi'}
       />
 
       {/* Booking Modal with Razorpay Checkout */}

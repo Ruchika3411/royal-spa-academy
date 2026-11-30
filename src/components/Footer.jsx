@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { FAQS } from '../data/spaData';
-import { MapPin, Phone, Mail, Clock, ChevronDown, ChevronUp, ShieldCheck } from 'lucide-react';
+import { MapPin, Mail, Clock, ChevronDown, ChevronUp, ShieldCheck } from 'lucide-react';
 import PolicyModal from './PolicyModal';
 
 export default function Footer({ onOpenBooking, onOpenUpi }) {
@@ -73,10 +73,6 @@ export default function Footer({ onOpenBooking, onOpenUpi }) {
             <div className="flex items-start gap-2 text-stone-300">
               <MapPin className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
               <span>Royal Spa Academy, 2nd Floor, City Center Plaza, Main High Street, India</span>
-            </div>
-            <div className="flex items-center gap-2 text-stone-300">
-              <Phone className="w-4 h-4 text-amber-400 flex-shrink-0" />
-              <a href="tel:+917073064433" className="hover:text-white font-medium">+91 70730 64433</a>
             </div>
             <div className="flex items-center gap-2 text-stone-300">
               <Mail className="w-4 h-4 text-amber-400 flex-shrink-0" />

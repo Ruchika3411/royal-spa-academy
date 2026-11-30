@@ -10,15 +10,15 @@ import confetti from 'canvas-confetti';
 export default function BookingModal({ isOpen, onClose, initialServiceId, onBookingSuccess }) {
   if (!isOpen) return null;
 
-  const defaultService = SPA_SERVICES.find(s => s.id === initialServiceId) || SPA_SERVICES[0];
+  const ebookService = SPA_SERVICES.find(s => s.id === 'massage-ebook-guide') || SPA_SERVICES[0];
 
   const [step, setStep] = useState(1); // 1: Pick Service & Schedule, 2: Details & Razorpay, 3: Confirmation
-  const [selectedService, setSelectedService] = useState(defaultService);
+  const [selectedService, setSelectedService] = useState(ebookService);
   const [selectedDate, setSelectedDate] = useState(() => {
     const today = new Date();
     return today.toISOString().split('T')[0];
   });
-  const [selectedSlot, setSelectedSlot] = useState('11:00 AM');
+  const [selectedSlot, setSelectedSlot] = useState('Instant Delivery');
   
   // Customer details
   const [customer, setCustomer] = useState({
@@ -41,11 +41,9 @@ export default function BookingModal({ isOpen, onClose, initialServiceId, onBook
   const [simOrderId, setSimOrderId] = useState('');
 
   useEffect(() => {
-    if (initialServiceId) {
-      const found = SPA_SERVICES.find(s => s.id === initialServiceId);
-      if (found) setSelectedService(found);
-    }
-  }, [initialServiceId]);
+    const ebook = SPA_SERVICES.find(s => s.id === 'massage-ebook-guide') || SPA_SERVICES[0];
+    setSelectedService(ebook);
+  }, []);
 
   const basePrice = selectedService.price;
   const discountAmount = Math.round((basePrice * appliedDiscount) / 100);
@@ -224,103 +222,57 @@ export default function BookingModal({ isOpen, onClose, initialServiceId, onBook
           </button>
         </div>
 
-        {/* STEP 1: Select Service & Slot */}
+        {/* STEP 1: Product Summary (Fixed to E-Book) */}
         {step === 1 && (
-          <div className="p-6 space-y-5">
+          <div className="p-5 sm:p-6 space-y-4">
             <div>
-              <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
-                1. Select Service or Academy Course
+              <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-2">
+                Order Summary (डिजिटल प्रोडक्ट)
               </label>
-              <select
-                value={selectedService.id}
-                onChange={(e) => {
-                  const s = SPA_SERVICES.find(item => item.id === e.target.value);
-                  if (s) setSelectedService(s);
-                }}
-                className="w-full bg-stone-50 border border-stone-300 text-stone-900 rounded-xl p-3 text-sm focus:ring-2 focus:ring-amber-600 focus:outline-none"
-              >
-                {SPA_SERVICES.map(s => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} ({s.duration}) {s.type === 'ebook' ? `— ₹${s.price}` : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {selectedService.type === 'ebook' ? (
-              <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1">
-                <span className="font-bold text-sm text-amber-900 block">📩 डिजिटल डिलीवरी (Digital Product)</span>
-                <p className="text-stone-700">
-                  यह एक ई-बुक गाइड है। भुगतान पूरा होते ही <b>तुरंत डाउनलोड लिंक</b> स्क्रीन पर दिखेगा और आपके Email पर भेज दिया जाएगा। किसी स्लॉट या अपॉइंटमेंट की आवश्यकता नहीं है।
-                </p>
-                <div className="pt-2 text-[11px] text-stone-500">
-                  पैकेज में शामिल: <b>2 Resources (PDF गाइड + वीडियो लिंक) • फाइल साइज: 36.53 KB</b>
+              
+              <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 uppercase tracking-wide">
+                      Digital Product (ई-बुक गाइड)
+                    </span>
+                    <h4 className="font-serif text-base sm:text-lg font-bold text-stone-900 leading-snug">
+                      Professional Massage Career & Client Guide (E-Book)
+                    </h4>
+                    <p className="text-xs text-stone-500">
+                      Instant Digital Delivery (PDF + Online Access Link)
+                    </p>
+                  </div>
+                  <div className="text-right flex-shrink-0">
+                    <div className="text-xs text-stone-400 line-through">₹1,999</div>
+                    <div className="font-bold text-xl sm:text-2xl text-amber-800">₹199</div>
+                    <span className="text-[10px] font-bold text-emerald-600 uppercase">90% OFF</span>
+                  </div>
                 </div>
               </div>
-            ) : (
-              <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
-                      2. Select Date
-                    </label>
-                    <input
-                      type="date"
-                      value={selectedDate}
-                      min={new Date().toISOString().split('T')[0]}
-                      onChange={(e) => setSelectedDate(e.target.value)}
-                      className="w-full bg-stone-50 border border-stone-300 rounded-xl p-3 text-sm text-stone-900 focus:ring-2 focus:ring-amber-600 focus:outline-none"
-                    />
-                  </div>
+            </div>
 
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
-                      3. Selected Fee
-                    </label>
-                    <div className="bg-stone-50 border border-stone-300 rounded-xl p-3 flex items-center justify-between">
-                      <span className="text-xs text-stone-500">{selectedService.duration}</span>
-                      {selectedService.type === 'ebook' ? (
-                        <span className="font-serif text-xl font-bold text-stone-900">₹{selectedService.price}</span>
-                      ) : (
-                        <span className="text-xs font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">Fee on Request</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
-                    4. Select Available Time Slot
-                  </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {timeSlots.map((slot) => (
-                      <button
-                        key={slot}
-                        type="button"
-                        onClick={() => setSelectedSlot(slot)}
-                        className={`py-2 px-3 rounded-lg text-xs font-medium border transition-all ${
-                          selectedSlot === slot
-                            ? 'bg-amber-700 text-white border-amber-700 shadow-sm'
-                            : 'bg-white text-stone-800 border-stone-300 hover:bg-stone-50'
-                        }`}
-                      >
-                        {slot}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </>
-            )}
+            <div className="p-4 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-950 space-y-1.5">
+              <span className="font-bold text-sm text-amber-900 flex items-center gap-1.5">
+                📩 तुरंत डिजिटल डिलीवरी (Instant Access)
+              </span>
+              <p className="text-stone-700 leading-relaxed">
+                यह एक ई-बुक गाइड है। भुगतान पूरा होते ही <b>तुरंत डाउनलोड लिंक</b> स्क्रीन पर दिखेगा और आपके Email पर भेज दिया जाएगा। किसी स्लॉट या अपॉइंटमेंट की आवश्यकता नहीं है।
+              </p>
+              <div className="pt-1.5 text-[11px] text-stone-500 border-t border-amber-200/60">
+                पैकेज में शामिल: <b>2 Resources (PDF गाइड + वीडियो लिंक) • फाइल साइज: 36.53 KB</b>
+              </div>
+            </div>
 
             <div className="pt-3 border-t border-stone-200 flex items-center justify-between">
               <div>
-                <span className="text-xs text-stone-500 block">Total</span>
-                <span className="text-xl font-bold font-serif text-stone-900">₹{grandTotal}</span>
+                <span className="text-xs text-stone-500 block">Total Amount</span>
+                <span className="text-xl sm:text-2xl font-bold font-serif text-stone-900">₹{grandTotal}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="px-6 py-3 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm font-semibold flex items-center gap-2 shadow-sm"
+                className="px-6 py-3 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm font-semibold flex items-center gap-2 shadow-sm cursor-pointer"
               >
                 <span>Continue</span>
                 <ArrowRight className="w-4 h-4" />
@@ -334,16 +286,10 @@ export default function BookingModal({ isOpen, onClose, initialServiceId, onBook
           <div className="p-6 space-y-4">
             <div className="bg-stone-50 rounded-xl p-3 border border-stone-200 flex items-center justify-between text-xs">
               <div>
-                <span className="font-bold text-stone-900 block">{selectedService.name}</span>
-                <span className="text-stone-500">{selectedDate} at {selectedSlot}</span>
+                <span className="font-bold text-stone-900 block">Professional Massage Career & Client Guide (E-Book)</span>
+                <span className="text-stone-500">Instant Digital Delivery • ₹199</span>
               </div>
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="text-amber-800 underline font-medium"
-              >
-                Change
-              </button>
+              <span className="px-2.5 py-1 bg-amber-100 text-amber-800 rounded-lg font-bold text-xs">₹{grandTotal}</span>
             </div>
 
             <div className="space-y-3">
@@ -533,16 +479,12 @@ export default function BookingModal({ isOpen, onClose, initialServiceId, onBook
             {/* 2. CONTACT & SUPPORT SECTION */}
             <div className="bg-stone-100/90 rounded-2xl p-4 text-left border border-stone-200 text-xs space-y-2.5 max-w-md mx-auto">
               <div className="font-bold text-stone-900 flex items-center gap-1.5 text-xs">
-                <Phone className="w-4 h-4 text-amber-800" />
+                <Mail className="w-4 h-4 text-amber-800" />
                 <span>Academy Official Contact & Support</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-stone-600 pt-1 border-t border-stone-200">
-                <div>
-                  <span className="text-stone-400 block text-[10px] uppercase font-semibold">Official Phone</span>
-                  <a href="tel:+917073064433" className="font-bold text-stone-900 hover:underline">+91 70730 64433</a>
-                </div>
-                <div>
-                  <span className="text-stone-400 block text-[10px] uppercase font-semibold">Email Support</span>
+                <div className="sm:col-span-2">
+                  <span className="text-stone-400 block text-[10px] uppercase font-semibold">Official Email Support</span>
                   <a href="mailto:royalspaacademy34@gmail.com" className="font-bold text-stone-900 hover:underline">royalspaacademy34@gmail.com</a>
                 </div>
                 <div className="sm:col-span-2">

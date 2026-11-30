@@ -9,7 +9,7 @@ export default function UpiPaymentModal({
   onClose, 
   amount = 199,
   productName = "Complete Massage Career E-Book Pack",
-  customUpiId = "7073064433@upi"
+  customUpiId = "royalspaacademy@upi"
 }) {
   const [activeTab, setActiveTab] = useState('qr'); // 'qr' or 'apps'
 

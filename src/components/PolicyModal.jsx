@@ -66,7 +66,7 @@ export default function PolicyModal({ isOpen, onClose, policyType }) {
           </p>
           <h4 className="font-bold text-white text-sm pt-1">3. Customer Support Assistance</h4>
           <p>
-            If you experience any issues opening or accessing your e-book guide, please contact our support team at <b>royalspaacademy34@gmail.com</b> or call <b>+91 70730 64433</b> within 24 hours and we will re-send your verified access link promptly.
+            If you experience any issues opening or accessing your e-book guide, please contact our support team at <b>royalspaacademy34@gmail.com</b> within 24 hours and we will re-send your verified access link promptly.
           </p>
         </div>
       )
