@@ -1,7 +1,7 @@
 {
-  "name": "aura-luxury-spa-sanctuary",
+  "name": "royal-spa-academy",
   "version": "1.0.0",
-  "description": "Luxury Spa & Wellness Sanctuary with Razorpay Payment Gateway Integration",
+  "description": "Royal Spa Academy — Wellness Education, E-Book Delivery & Secured Razorpay Gateway",
   "main": "server/index.js",
   "type": "module",
   "scripts": {
@@ -26,7 +26,9 @@
     "express": "^5.3.0",
     "localtunnel": "^2.0.2",
     "lucide-react": "^1.77.0",
+    "mongodb": "^7.9.1",
     "postcss": "^8.5.33",
+    "qrcode": "^1.5.4",
     "razorpay": "^2.9.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -23,9 +23,11 @@ export default function Navbar({ onOpenBooking, onOpenUpi, onOpenAdmin, onOpenSe
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-20">
           {/* Logo */}
           <a href="#" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-amber-700 text-white flex items-center justify-center font-serif text-2xl font-bold shadow-sm">
-              R
-            </div>
+            <img
+              src="/images/royal-spa-logo.png"
+              alt="Royal Spa Academy Logo"
+              className="w-11 h-11 rounded-xl object-cover shadow-sm border border-amber-700/30"
+            />
             <div>
               <span className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-stone-900 block leading-tight">
                 ROYAL SPA ACADEMY

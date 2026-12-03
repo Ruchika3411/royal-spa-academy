@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /rsa-control-desk
+Disallow: /admin
+
+Sitemap: https://royal-spa-academy.vercel.app/sitemap.xml

@@ -1,20 +1,16 @@
 import crypto from 'crypto';
+import { applySecurityHeaders, sanitizeText, timingSafeEqualStr } from './_lib/security.js';
+import { markOrderPaid } from './_lib/db.js';
 
-export default function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
-  );
+export default async function handler(req, res) {
+  applySecurityHeaders(req, res);
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
+    return res.status(405).json({ success: false, error: 'Method not allowed' });
   }
 
   const {
@@ -24,21 +20,27 @@ export default function handler(req, res) {
     bookingDetails,
   } = req.body || {};
 
+  const orderId = sanitizeText(razorpay_order_id, 80);
+  const paymentId = sanitizeText(razorpay_payment_id, 80);
+  const signature = sanitizeText(razorpay_signature, 160);
+
   const keySecret = process.env.RAZORPAY_KEY_SECRET || 'sample_secret_key_456';
-  const isCustomKey = Boolean(process.env.RAZORPAY_KEY_ID && !process.env.RAZORPAY_KEY_ID.includes('samplekey'));
+  const isCustomKey = Boolean(
+    process.env.RAZORPAY_KEY_ID && !process.env.RAZORPAY_KEY_ID.includes('samplekey')
+  );
 
   let isSignatureValid = false;
 
-  if (!isCustomKey || (razorpay_order_id && razorpay_order_id.startsWith('order_sim_'))) {
+  if (!isCustomKey || (orderId && orderId.startsWith('order_sim_'))) {
     isSignatureValid = true;
-  } else if (razorpay_order_id && razorpay_payment_id && razorpay_signature) {
-    const text = `${razorpay_order_id}|${razorpay_payment_id}`;
+  } else if (orderId && paymentId && signature) {
+    const text = `${orderId}|${paymentId}`;
     const expectedSignature = crypto
       .createHmac('sha256', keySecret)
       .update(text)
       .digest('hex');
 
-    isSignatureValid = (expectedSignature === razorpay_signature);
+    isSignatureValid = timingSafeEqualStr(expectedSignature, signature);
   }
 
   if (!isSignatureValid) {
@@ -48,23 +50,40 @@ export default function handler(req, res) {
     });
   }
 
+  const customerName = sanitizeText(bookingDetails?.customerName, 80) || 'Valued Student';
+  const customerEmail = sanitizeText(bookingDetails?.customerEmail, 100);
+  const customerPhone = sanitizeText(bookingDetails?.customerPhone, 25);
+
   const bookingRecord = {
     id: `RSA-${Date.now().toString().slice(-6)}`,
     createdAt: new Date().toISOString(),
-    orderId: razorpay_order_id || 'order_direct',
-    paymentId: razorpay_payment_id || 'pay_direct',
+    orderId: orderId || 'order_direct',
+    paymentId: paymentId || 'pay_direct',
     status: 'CONFIRMED',
     paymentStatus: 'PAID',
-    serviceName: bookingDetails?.serviceName || 'Complete Massage Career E-Book Pack',
-    duration: bookingDetails?.duration || 'Instant Access',
-    date: bookingDetails?.date || new Date().toISOString().split('T')[0],
-    timeSlot: bookingDetails?.timeSlot || 'Instant',
-    customerName: bookingDetails?.customerName || 'Valued Student',
-    customerEmail: bookingDetails?.customerEmail || '',
-    customerPhone: bookingDetails?.customerPhone || '',
-    amount: bookingDetails?.totalAmount || 199,
+    serviceName: 'Professional Massage Career & Client Guide (E-Book)',
+    duration: 'Instant Digital Delivery',
+    date: new Date().toISOString().split('T')[0],
+    timeSlot: 'Instant Access',
+    customerName,
+    customerEmail,
+    customerPhone,
+    amount: Number(bookingDetails?.totalAmount) === 179 ? 179 : 199,
     currency: 'INR',
   };
+
+  await markOrderPaid({
+    orderId: bookingRecord.orderId,
+    paymentId: bookingRecord.paymentId,
+    signatureVerified: true,
+    source: 'checkout_verify',
+    customerDetails: {
+      customerName,
+      customerEmail,
+      customerPhone,
+    },
+    bookingRecord,
+  });
 
   return res.status(200).json({
     success: true,

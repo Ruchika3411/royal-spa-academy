@@ -78,13 +78,14 @@ export default function BookingModal({ isOpen, onClose, initialServiceId, onBook
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          amount: grandTotal,
+          promoCode: appliedDiscount > 0 ? couponCode.trim().toUpperCase() : '',
           currency: 'INR',
           receipt: `rcpt_${Date.now()}`,
           notes: {
             serviceName: selectedService.name,
             customerName: customer.name,
             customerPhone: customer.phone,
+            customerEmail: customer.email,
           },
         }),
       });

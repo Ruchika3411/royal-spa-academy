@@ -53,9 +53,11 @@ export default function Footer({ onOpenBooking, onOpenUpi }) {
           {/* Brand */}
           <div className="space-y-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-amber-700 text-white flex items-center justify-center font-serif text-lg font-bold">
-                R
-              </div>
+              <img
+                src="/images/royal-spa-logo.png"
+                alt="Royal Spa Academy Logo"
+                className="w-9 h-9 rounded-lg object-cover border border-amber-700/40"
+              />
               <span className="font-serif text-xl font-bold text-white tracking-tight">
                 ROYAL SPA ACADEMY
               </span>

@@ -1,15 +1,28 @@
-export default function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
-  );
+import { applySecurityHeaders } from './_lib/security.js';
+import { getAuthenticatedAdmin } from './_lib/auth.js';
+import { getDatabase } from './_lib/db.js';
+
+export default async function handler(req, res) {
+  applySecurityHeaders(req, res);
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
-  res.status(200).json({ success: true, count: 0, bookings: [] });
+  // Strictly block unauthenticated access to customer booking/order records
+  const session = getAuthenticatedAdmin(req);
+  if (!session) {
+    return res.status(401).json({
+      success: false,
+      error: 'Authentication required to access order records.',
+    });
+  }
+
+  const { db, connected } = await getDatabase();
+  if (!connected || !db) {
+    return res.status(200).json({ success: true, count: 0, bookings: [] });
+  }
+
+  const orders = await db.collection('orders').find({}).sort({ createdAt: -1 }).limit(200).toArray();
+  return res.status(200).json({ success: true, count: orders.length, bookings: orders });
 }
