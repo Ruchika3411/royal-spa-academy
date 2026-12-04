@@ -18,6 +18,13 @@ export default async function handler(req, res) {
     return res.status(405).json({ success: false, error: 'Method not allowed' });
   }
 
+  if (process.env.SITE_PAUSED === 'true') {
+    return res.status(503).json({
+      success: false,
+      error: 'Checkout is temporarily paused for scheduled maintenance.',
+    });
+  }
+
   const ip = getClientIp(req);
   if (isRateLimited(`create_order_${ip}`, 25, 10 * 60 * 1000)) {
     return res.status(429).json({ success: false, error: 'Too many requests. Please wait a moment.' });

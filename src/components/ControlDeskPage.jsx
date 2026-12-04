@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   ShieldCheck, Lock, KeyRound, Database, Activity, Download,
   Search, RefreshCw, LogOut, CheckCircle2, AlertTriangle,
-  Smartphone, Eye, EyeOff, ArrowLeft, Server, QrCode
+  Smartphone, Eye, EyeOff, ArrowLeft, Server, QrCode, Target, Save
 } from 'lucide-react';
 
 export default function ControlDeskPage({ adminTitle = 'Royal Control Desk' }) {
@@ -42,6 +42,15 @@ export default function ControlDeskPage({ adminTitle = 'Royal Control Desk' }) {
   const [testOtp, setTestOtp] = useState('');
   const [testOtpResult, setTestOtpResult] = useState(null);
 
+  // Meta Pixel & Marketing Settings states
+  const [pixelSettings, setPixelSettings] = useState({
+    metaPixelId: '',
+    metaPixelEnabled: false,
+    metaPixelHeading: 'Meta Pixel & Ads Tracking',
+  });
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsMessage, setSettingsMessage] = useState(null);
+
   const checkSession = async () => {
     try {
       const res = await fetch('/api/admin?action=status', { credentials: 'include' });
@@ -66,8 +75,50 @@ export default function ControlDeskPage({ adminTitle = 'Royal Control Desk' }) {
     if (authState.authenticated) {
       loadOrders();
       loadDiagnostics();
+      loadSettings();
     }
   }, [authState.authenticated]);
+
+  const loadSettings = async () => {
+    try {
+      const res = await fetch('/api/admin?action=settings', { credentials: 'include' });
+      const data = await res.json();
+      if (data.success && data.settings) {
+        setPixelSettings({
+          metaPixelId: data.settings.metaPixelId || '',
+          metaPixelEnabled: Boolean(data.settings.metaPixelEnabled),
+          metaPixelHeading: data.settings.metaPixelHeading || 'Meta Pixel & Ads Tracking',
+        });
+      }
+    } catch (err) {
+      console.error('Failed to load settings:', err);
+    }
+  };
+
+  const handleSaveSettings = async (e) => {
+    e.preventDefault();
+    setSavingSettings(true);
+    setSettingsMessage(null);
+    try {
+      const res = await fetch('/api/admin?action=save-settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(pixelSettings),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSettingsMessage({ ok: true, text: data.message });
+        if (data.settings) setPixelSettings(data.settings);
+      } else {
+        setSettingsMessage({ ok: false, text: data.error || 'Failed to save Meta Pixel settings.' });
+      }
+    } catch {
+      setSettingsMessage({ ok: false, text: 'Network error while saving settings.' });
+    } finally {
+      setSavingSettings(false);
+    }
+  };
 
   const loadOrders = async () => {
     setLoadingData(true);
@@ -389,6 +440,7 @@ export default function ControlDeskPage({ adminTitle = 'Royal Control Desk' }) {
         <div className="flex flex-wrap gap-2 border-b border-stone-800 pb-3">
           {[
             { id: 'orders', label: 'Orders & Database', icon: Database },
+            { id: 'meta-pixel', label: 'Meta Pixel & Tracking', icon: Target },
             { id: 'diagnostics', label: 'Razorpay & Security Diagnostics', icon: Activity },
             { id: 'security-2fa', label: '2FA Security Setup', icon: KeyRound },
           ].map((t) => {
@@ -538,59 +590,191 @@ export default function ControlDeskPage({ adminTitle = 'Royal Control Desk' }) {
 
         {/* TAB 2: RAZORPAY & SECURITY DIAGNOSTICS */}
         {activeTab === 'diagnostics' && diagnostics && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-stone-900 border border-stone-800 rounded-2xl p-5 space-y-3">
-              <h3 className="font-serif text-lg font-bold text-white flex items-center gap-2">
-                <Activity className="w-5 h-5 text-amber-400" /> Razorpay Gateway Diagnostics
-              </h3>
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between py-1.5 border-b border-stone-800">
-                  <span className="text-stone-400">Gateway Mode</span>
-                  <span className="font-bold text-emerald-400">{diagnostics.razorpay.mode}</span>
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="bg-stone-900 border border-stone-800 rounded-2xl p-5 space-y-3">
+                <h3 className="font-serif text-lg font-bold text-white flex items-center gap-2">
+                  <Activity className="w-5 h-5 text-amber-400" /> Razorpay Gateway Diagnostics
+                </h3>
+                <div className="space-y-2 text-xs">
+                  <div className="flex justify-between py-1.5 border-b border-stone-800">
+                    <span className="text-stone-400">Gateway Mode</span>
+                    <span className="font-bold text-emerald-400">{diagnostics.razorpay.mode}</span>
+                  </div>
+                  <div className="flex justify-between py-1.5 border-b border-stone-800">
+                    <span className="text-stone-400">Public Key ID (Masked)</span>
+                    <span className="font-mono text-stone-200">{diagnostics.razorpay.keyIdMasked}</span>
+                  </div>
+                  <div className="flex justify-between py-1.5 border-b border-stone-800">
+                    <span className="text-stone-400">Key Secret Protection</span>
+                    <span className="text-emerald-400 font-semibold">{diagnostics.razorpay.keySecretStatus}</span>
+                  </div>
+                  <div className="flex justify-between py-1.5 border-b border-stone-800">
+                    <span className="text-stone-400">Live Server Connectivity</span>
+                    <span className={diagnostics.razorpay.apiConnectivity.reachable ? 'text-emerald-400 font-semibold' : 'text-amber-400'}>
+                      {diagnostics.razorpay.apiConnectivity.status}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-1.5 border-b border-stone-800">
+                    <span className="text-stone-400">Webhook Secret</span>
+                    <span className="text-stone-200">{diagnostics.razorpay.webhookSecretStatus}</span>
+                  </div>
+                  <div className="flex justify-between py-1.5">
+                    <span className="text-stone-400">Price Lock Enforcement</span>
+                    <span className="text-emerald-400 font-semibold">{diagnostics.razorpay.serverPriceLock}</span>
+                  </div>
                 </div>
-                <div className="flex justify-between py-1.5 border-b border-stone-800">
-                  <span className="text-stone-400">Public Key ID (Masked)</span>
-                  <span className="font-mono text-stone-200">{diagnostics.razorpay.keyIdMasked}</span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-stone-800">
-                  <span className="text-stone-400">Key Secret Protection</span>
-                  <span className="text-emerald-400 font-semibold">{diagnostics.razorpay.keySecretStatus}</span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-stone-800">
-                  <span className="text-stone-400">Live Server Connectivity</span>
-                  <span className={diagnostics.razorpay.apiConnectivity.reachable ? 'text-emerald-400 font-semibold' : 'text-amber-400'}>
-                    {diagnostics.razorpay.apiConnectivity.status}
-                  </span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-stone-800">
-                  <span className="text-stone-400">Webhook Secret</span>
-                  <span className="text-stone-200">{diagnostics.razorpay.webhookSecretStatus}</span>
-                </div>
-                <div className="flex justify-between py-1.5">
-                  <span className="text-stone-400">Price Lock Enforcement</span>
-                  <span className="text-emerald-400 font-semibold">{diagnostics.razorpay.serverPriceLock}</span>
+              </div>
+
+              <div className="bg-stone-900 border border-stone-800 rounded-2xl p-5 space-y-3">
+                <h3 className="font-serif text-lg font-bold text-white flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-emerald-400" /> Full Security Audit
+                </h3>
+                <div className="space-y-2 text-xs">
+                  {Object.entries(diagnostics.security).map(([k, v]) => (
+                    <div key={k} className="flex items-center justify-between py-1.5 border-b border-stone-800">
+                      <span className="text-stone-400 capitalize">{k.replace(/([A-Z])/g, ' $1')}</span>
+                      <span className="text-emerald-400 font-medium flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> {String(v)}
+                      </span>
+                    </div>
+                  ))}
+                  <div className="flex items-center justify-between py-1.5">
+                    <span className="text-stone-400">Database Latency</span>
+                    <span className="text-stone-200 font-mono">{diagnostics.database.latencyMs} ms ({diagnostics.database.status})</span>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="bg-stone-900 border border-stone-800 rounded-2xl p-5 space-y-3">
-              <h3 className="font-serif text-lg font-bold text-white flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-emerald-400" /> Full Security Audit
-              </h3>
-              <div className="space-y-2 text-xs">
-                {Object.entries(diagnostics.security).map(([k, v]) => (
-                  <div key={k} className="flex items-center justify-between py-1.5 border-b border-stone-800">
-                    <span className="text-stone-400 capitalize">{k.replace(/([A-Z])/g, ' $1')}</span>
-                    <span className="text-emerald-400 font-medium flex items-center gap-1">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> {String(v)}
-                    </span>
+            {/* Webhook & Security Logs */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="bg-stone-900 border border-stone-800 rounded-2xl p-5 space-y-3">
+                <h4 className="font-serif text-base font-bold text-white">Recent Razorpay Webhook Events</h4>
+                {(!diagnostics.recentWebhooks || diagnostics.recentWebhooks.length === 0) ? (
+                  <p className="text-xs text-stone-500">No webhook events logged yet.</p>
+                ) : (
+                  <div className="space-y-2 text-xs">
+                    {diagnostics.recentWebhooks.map((w, idx) => (
+                      <div key={idx} className="flex items-center justify-between py-1.5 border-b border-stone-800">
+                        <span className="font-mono text-stone-200">{w.event} • {w.orderId || '-'}</span>
+                        <span className={w.verified ? 'text-emerald-400' : 'text-rose-400'}>
+                          {w.verified ? 'Verified' : 'Rejected'}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-                <div className="flex items-center justify-between py-1.5">
-                  <span className="text-stone-400">Database Latency</span>
-                  <span className="text-stone-200 font-mono">{diagnostics.database.latencyMs} ms ({diagnostics.database.status})</span>
+                )}
+              </div>
+
+              <div className="bg-stone-900 border border-stone-800 rounded-2xl p-5 space-y-3">
+                <h4 className="font-serif text-base font-bold text-white">Admin &amp; 2FA Security Audit Logs</h4>
+                {(!diagnostics.recentSecurityLogs || diagnostics.recentSecurityLogs.length === 0) ? (
+                  <p className="text-xs text-stone-500">No security events logged yet.</p>
+                ) : (
+                  <div className="space-y-2 text-xs">
+                    {diagnostics.recentSecurityLogs.map((s, idx) => (
+                      <div key={idx} className="flex items-center justify-between py-1.5 border-b border-stone-800">
+                        <span className="font-mono text-stone-200">{s.event} ({s.username || '-'})</span>
+                        <span className="text-stone-400">{s.ip}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: META PIXEL & ADS TRACKING */}
+        {activeTab === 'meta-pixel' && (
+          <div className="bg-stone-900 border border-stone-800 rounded-2xl p-6 max-w-2xl space-y-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <Target className="w-6 h-6 text-amber-400" />
+                <div>
+                  <h3 className="font-serif text-lg font-bold text-white">
+                    {pixelSettings.metaPixelHeading || 'Meta Pixel & Ads Tracking'}
+                  </h3>
+                  <p className="text-xs text-stone-400">
+                    Connect Facebook / Instagram Ads Pixel directly without touching any code.
+                  </p>
                 </div>
               </div>
+              <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                pixelSettings.metaPixelEnabled && pixelSettings.metaPixelId
+                  ? 'bg-emerald-500/20 text-emerald-300'
+                  : 'bg-stone-800 text-stone-400'
+              }`}>
+                {pixelSettings.metaPixelEnabled && pixelSettings.metaPixelId ? 'Active Live' : 'Disabled'}
+              </span>
+            </div>
+
+            <form onSubmit={handleSaveSettings} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-stone-300 mb-1.5">
+                  Section Heading / Label
+                </label>
+                <input
+                  type="text"
+                  value={pixelSettings.metaPixelHeading}
+                  onChange={(e) => setPixelSettings({ ...pixelSettings, metaPixelHeading: e.target.value })}
+                  placeholder="Meta Pixel & Ads Tracking"
+                  className="w-full bg-stone-950 border border-stone-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-300 mb-1.5">
+                  Meta Pixel ID (15–16 Digits from Meta Events Manager)
+                </label>
+                <input
+                  type="text"
+                  value={pixelSettings.metaPixelId}
+                  onChange={(e) => setPixelSettings({ ...pixelSettings, metaPixelId: e.target.value.replace(/\D/g, '') })}
+                  placeholder="e.g. 123456789012345"
+                  className="w-full bg-stone-950 border border-stone-700 rounded-xl px-3.5 py-2.5 font-mono text-sm text-white focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <label className="flex items-center gap-3 p-3.5 rounded-xl bg-stone-950 border border-stone-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={pixelSettings.metaPixelEnabled}
+                  onChange={(e) => setPixelSettings({ ...pixelSettings, metaPixelEnabled: e.target.checked })}
+                  className="w-4 h-4 accent-amber-600"
+                />
+                <div className="text-xs">
+                  <span className="font-semibold text-white block">Enable Meta Pixel Tracking on Website</span>
+                  <span className="text-stone-400">Automatically fires PageView, InitiateCheckout, and Purchase (₹199 INR).</span>
+                </div>
+              </label>
+
+              {settingsMessage && (
+                <div className={`p-3 rounded-xl text-xs ${
+                  settingsMessage.ok
+                    ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-300'
+                    : 'bg-rose-500/10 border border-rose-500/30 text-rose-300'
+                }`}>
+                  {settingsMessage.text}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={savingSettings}
+                className="px-5 py-2.5 rounded-xl bg-amber-700 hover:bg-amber-600 text-white text-xs font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                <Save className="w-4 h-4" />
+                <span>{savingSettings ? 'Saving...' : 'Save Meta Pixel Settings'}</span>
+              </button>
+            </form>
+
+            <div className="p-4 rounded-xl bg-stone-950 border border-stone-800 text-xs space-y-1.5 text-stone-300">
+              <div className="font-bold text-white mb-1">Automatic Conversion Events Wired:</div>
+              <div>• <b>PageView</b> — Fires on homepage load</div>
+              <div>• <b>InitiateCheckout</b> — Fires when customer clicks Pay ₹199</div>
+              <div>• <b>Purchase (₹199 INR)</b> — Fires only after verified Razorpay payment</div>
             </div>
           </div>
         )}

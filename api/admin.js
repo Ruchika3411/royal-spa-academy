@@ -6,7 +6,7 @@ import {
   maskKey,
   sanitizeText,
 } from './_lib/security.js';
-import { getDatabase, logSecurityEvent } from './_lib/db.js';
+import { getDatabase, getSiteSettings, logSecurityEvent, saveSiteSettings } from './_lib/db.js';
 import {
   buildOtpAuthUri,
   clearSessionCookie,
@@ -24,6 +24,14 @@ export default async function handler(req, res) {
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
+  }
+
+  if (process.env.SITE_PAUSED === 'true') {
+    return res.status(503).json({
+      success: false,
+      sitePaused: true,
+      error: 'Service temporarily paused for maintenance.',
+    });
   }
 
   const action = sanitizeText(req.query?.action || req.body?.action, 40);
@@ -288,6 +296,56 @@ export default async function handler(req, res) {
       secret: newSecret,
       otpauthUri,
       qrDataUrl,
+    });
+  }
+
+  // 8. GET META PIXEL & MARKETING SETTINGS
+  if (action === 'settings' && req.method === 'GET') {
+    const settings = await getSiteSettings();
+    const dbState = await getDatabase();
+    return res.status(200).json({
+      success: true,
+      dbConnected: dbState.connected,
+      settings,
+    });
+  }
+
+  // 9. SAVE META PIXEL & MARKETING SETTINGS
+  if (action === 'save-settings' && req.method === 'POST') {
+    const { metaPixelId, metaPixelEnabled, metaPixelHeading } = req.body || {};
+    const cleanPixelId = String(metaPixelId || '').trim();
+
+    if (cleanPixelId && !/^\d{8,22}$/.test(cleanPixelId)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Meta Pixel ID must be 8 to 22 digits only (e.g. 123456789012345).',
+      });
+    }
+
+    const result = await saveSiteSettings({
+      metaPixelId: cleanPixelId,
+      metaPixelEnabled: Boolean(metaPixelEnabled && cleanPixelId),
+      metaPixelHeading: sanitizeText(metaPixelHeading, 80) || 'Meta Pixel & Ads Tracking',
+    });
+
+    if (!result.saved) {
+      return res.status(503).json({
+        success: false,
+        error: `Could not save settings: ${result.reason}`,
+      });
+    }
+
+    await logSecurityEvent({
+      event: 'meta_pixel_updated',
+      ip,
+      username: session.username,
+      pixelEnabled: Boolean(metaPixelEnabled && cleanPixelId),
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Meta Pixel settings saved and applied live!',
+      settings: await getSiteSettings(),
     });
   }
 

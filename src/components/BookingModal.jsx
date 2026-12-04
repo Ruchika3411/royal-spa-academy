@@ -6,6 +6,7 @@ import {
   CheckCircle2, Tag, AlertCircle, BookOpen, ExternalLink 
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { trackMetaEvent } from '../utils/metaPixel';
 
 export default function BookingModal({ isOpen, onClose, initialServiceId, onBookingSuccess }) {
   if (!isOpen) return null;
@@ -72,6 +73,11 @@ export default function BookingModal({ isOpen, onClose, initialServiceId, onBook
 
     setIsLoadingPayment(true);
     setPaymentError('');
+    trackMetaEvent('InitiateCheckout', {
+      value: grandTotal,
+      currency: 'INR',
+      content_name: selectedService.name,
+    });
 
     try {
       const orderRes = await fetch('/api/create-order', {
@@ -170,6 +176,11 @@ export default function BookingModal({ isOpen, onClose, initialServiceId, onBook
 
       const data = await res.json();
       if (data.success) {
+        trackMetaEvent('Purchase', {
+          value: data.booking?.amount || grandTotal,
+          currency: 'INR',
+          content_name: selectedService.name,
+        });
         setConfirmedBooking(data.booking);
         setStep(3);
         confetti({

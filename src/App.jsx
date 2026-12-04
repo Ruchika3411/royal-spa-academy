@@ -7,10 +7,12 @@ import WhyChooseUs from './components/WhyChooseUs';
 import Footer from './components/Footer';
 import BookingModal from './components/BookingModal';
 import ControlDeskPage from './components/ControlDeskPage';
+import { initMetaPixel } from './utils/metaPixel';
 
 export default function App() {
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
   const [selectedServiceId, setSelectedServiceId] = useState(null);
+  const [configLoaded, setConfigLoaded] = useState(false);
 
   const [razorpayStatus, setRazorpayStatus] = useState({
     keyId: 'rzp_test_samplekey123',
@@ -18,6 +20,9 @@ export default function App() {
     currency: 'INR',
     adminTitle: 'Royal Control Desk',
     adminPath: '/rsa-control-desk',
+    sitePaused: false,
+    metaPixelId: '',
+    metaPixelEnabled: false,
   });
 
   useEffect(() => {
@@ -30,17 +35,57 @@ export default function App() {
           currency: data.currency || 'INR',
           adminTitle: data.adminTitle || 'Royal Control Desk',
           adminPath: data.adminPath || '/rsa-control-desk',
+          sitePaused: Boolean(data.sitePaused),
+          metaPixelId: data.metaPixelId || '',
+          metaPixelEnabled: Boolean(data.metaPixelEnabled),
         });
+        if (data.metaPixelEnabled && data.metaPixelId && !data.sitePaused) {
+          initMetaPixel(data.metaPixelId);
+        }
       })
       .catch((err) => {
         console.warn('Could not load backend config:', err);
+      })
+      .finally(() => {
+        setConfigLoaded(true);
       });
   }, []);
 
   const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
   const configuredAdminPath = (razorpayStatus.adminPath || '/rsa-control-desk').replace(/\/+$/, '');
 
-  // Dedicated protected route for Custom Admin Panel (with 2FA + DB + Diagnostics)
+  // Wait cleanly on non-root paths until config resolves so custom Admin URL doesn't flash storefront
+  if (!configLoaded && currentPath !== '/') {
+    return (
+      <div className="min-h-screen bg-stone-950 flex items-center justify-center text-stone-400 text-xs">
+        Loading...
+      </div>
+    );
+  }
+
+  // Maintenance / Paused Lock Screen (controlled via SITE_PAUSED env var)
+  if (razorpayStatus.sitePaused) {
+    return (
+      <div className="min-h-screen bg-stone-950 text-stone-200 flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-stone-900 border border-stone-800 rounded-3xl p-8 text-center space-y-4 shadow-2xl">
+          <img
+            src="/images/royal-spa-logo.png"
+            alt="Royal Spa Academy"
+            className="w-16 h-16 rounded-2xl mx-auto border border-amber-700/40 object-cover"
+          />
+          <h1 className="font-serif text-2xl font-bold text-white">Royal Spa Academy</h1>
+          <p className="text-sm text-amber-300 font-medium">
+            Service Temporarily Paused / Scheduled Maintenance
+          </p>
+          <p className="text-xs text-stone-400 leading-relaxed">
+            Our website and online checkout services are currently undergoing scheduled maintenance. Please check back shortly.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Dedicated protected route for Custom Admin Panel (with 2FA + DB + Meta Pixel + Diagnostics)
   if (currentPath === configuredAdminPath || currentPath === '/rsa-control-desk') {
     return <ControlDeskPage adminTitle={razorpayStatus.adminTitle} />;
   }

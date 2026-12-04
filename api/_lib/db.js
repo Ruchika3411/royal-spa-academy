@@ -145,3 +145,52 @@ export async function logSecurityEvent(eventRecord) {
     return false;
   }
 }
+
+export async function getSiteSettings() {
+  const envDefaults = {
+    metaPixelId: (process.env.META_PIXEL_ID || '').trim(),
+    metaPixelEnabled: Boolean(process.env.META_PIXEL_ID),
+    metaPixelHeading: 'Meta Pixel & Ads Tracking',
+  };
+
+  const { db } = await getDatabase();
+  if (!db) return envDefaults;
+
+  try {
+    const doc = await db.collection('settings').findOne({ _id: 'site_config' });
+    if (!doc) return envDefaults;
+    return {
+      metaPixelId: doc.metaPixelId !== undefined ? doc.metaPixelId : envDefaults.metaPixelId,
+      metaPixelEnabled: doc.metaPixelEnabled !== undefined ? Boolean(doc.metaPixelEnabled) : envDefaults.metaPixelEnabled,
+      metaPixelHeading: doc.metaPixelHeading || envDefaults.metaPixelHeading,
+      updatedAt: doc.updatedAt || null,
+    };
+  } catch (err) {
+    console.error('Failed to read site settings:', err.message);
+    return envDefaults;
+  }
+}
+
+export async function saveSiteSettings(patch) {
+  const { db, connected, reason } = await getDatabase();
+  if (!connected || !db) {
+    return { saved: false, reason: reason || 'Database not connected' };
+  }
+
+  try {
+    await db.collection('settings').updateOne(
+      { _id: 'site_config' },
+      {
+        $set: {
+          ...patch,
+          updatedAt: new Date(),
+        },
+      },
+      { upsert: true }
+    );
+    return { saved: true };
+  } catch (err) {
+    console.error('Failed to save site settings:', err.message);
+    return { saved: false, reason: err.message };
+  }
+}
